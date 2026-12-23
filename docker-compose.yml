@@ -1,0 +1,20 @@
+# Menjalankan PostgreSQL 16 untuk SIGAP API.
+# Perintah: docker compose up -d
+# Koneksi DBeaver: host localhost, port 5433, database sigap_db, user postgres,
+# password sama dengan DB_PASSWORD di file .env
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: sigap_postgres_container
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-supersecretpassword}
+      POSTGRES_DB: ${DB_DATABASE:-sigap_db}
+    ports:
+      - '${DB_PORT:-5433}:5432'
+    volumes:
+      - sigap_postgres_data:/var/lib/postgresql/data
+
+volumes:
+  sigap_postgres_data:
