@@ -14,6 +14,7 @@ import { LogMiddlewareMiddleware } from './middlewares/log-middleware/log-middle
 import { PermissionsModule } from './permissions/permissions.module.js';
 import { ProfileModule } from './profile/profile.module.js';
 import { ReportsModule } from './reports/reports.module.js';
+import { ReviewsModule } from './reviews/reviews.module.js';
 import { RolesModule } from './roles/roles.module.js';
 import { StatsModule } from './stats/stats.module.js';
 import { UsersModule } from './users/users.module.js';
@@ -51,6 +52,9 @@ import { UsersModule } from './users/users.module.js';
         BASE_URL: Joi.string().uri().optional(),
         GOOGLE_CLIENT_IDS: Joi.string().allow('').optional(),
         GOOGLE_TOKENINFO_URL: Joi.string().uri().optional(),
+        // Analisis sentimen ulasan via Hugging Face Inference API (opsional; fallback netral jika kosong)
+        HF_MODEL_ID: Joi.string().default('Alief123/Review_Ulasan'),
+        HF_TOKEN: Joi.string().allow('').optional(),
       }),
     }),
 
@@ -86,6 +90,7 @@ import { UsersModule } from './users/users.module.js';
     CommunityModule,
     StatsModule,
     FirstAidModule,
+    ReviewsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

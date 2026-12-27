@@ -1,0 +1,64 @@
+import {
+  Column,
+  CreateDateColumn,
+  DeleteDateColumn,
+  Entity,
+  Index,
+  JoinColumn,
+  ManyToOne,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
+import type { Relation } from 'typeorm';
+import { User } from '../../users/entities/user.entity.js';
+
+export type SentimentLabel = 'positif' | 'netral' | 'negatif';
+
+/**
+ * Entity `AppReview` memetakan tabel `app_reviews`:
+ * ulasan aplikasi dari pengguna mobile SIGAP beserta hasil analisis sentimen Hugging Face.
+ */
+@Entity('app_reviews')
+export class AppReview {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @Index()
+  @Column({ name: 'user_id', type: 'uuid' })
+  userId: string;
+
+  @ManyToOne(() => User, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'user_id' })
+  user: Relation<User>;
+
+  @Column({ type: 'varchar', length: 50 })
+  feature: string;
+
+  @Column({ type: 'int' })
+  rating: number;
+
+  @Column({ type: 'text' })
+  content: string;
+
+  @Index()
+  @Column({ type: 'varchar', length: 20, default: 'netral' })
+  sentiment: SentimentLabel;
+
+  @Column({ type: 'double precision', default: 0 })
+  confidence: number;
+
+  @Column({ type: 'jsonb', default: () => `'{}'::jsonb` })
+  scores: Record<string, number>;
+
+  @Index()
+  @Column({ name: 'needs_attention', type: 'boolean', default: false })
+  needsAttention: boolean;
+
+  @Column({ name: 'model_used', type: 'varchar', length: 120, default: 'fallback' })
+  modelUsed: string;
+
+  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
+  createdAt: Date;
+
+  @DeleteDateColumn({ name: 'deleted_at', type: 'timestamptz', nullable: true })
+  deletedAt: Date | null;
+}

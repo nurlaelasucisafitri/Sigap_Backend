@@ -14,9 +14,11 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { RequirePermissions } from '../common/decorators/permissions.decorator.js';
 import { PermissionsGuard } from '../common/guards/permissions.guard.js';
 import {
+  CreateHotlineDto,
   CreateServiceDto,
   NearbyQueryDto,
   NearestQueryDto,
+  UpdateHotlineDto,
   UpdateServiceDto,
 } from './dto/service.dto.js';
 import { EmergencyServicesService } from './emergency-services.service.js';
@@ -59,7 +61,34 @@ export class EmergencyServicesController {
 
   @Delete('admin/services/:id')
   @RequirePermissions('service.delete')
-  deactivate(@Param('id', ParseUUIDPipe) id: string) {
-    return this.service.deactivate(id);
+  deactivate(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query('soft_delete') softDelete?: string,
+  ) {
+    return this.service.deactivate(id, softDelete === 'true');
+  }
+
+  @Get('admin/national-hotlines')
+  @RequirePermissions('service.view')
+  listHotlines() {
+    return this.service.listHotlines();
+  }
+
+  @Post('admin/national-hotlines')
+  @RequirePermissions('service.create')
+  createHotline(@Body() dto: CreateHotlineDto) {
+    return this.service.createHotline(dto);
+  }
+
+  @Put('admin/national-hotlines/:id')
+  @RequirePermissions('service.edit')
+  updateHotline(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateHotlineDto) {
+    return this.service.updateHotline(id, dto);
+  }
+
+  @Delete('admin/national-hotlines/:id')
+  @RequirePermissions('service.delete')
+  deleteHotline(@Param('id', ParseUUIDPipe) id: string) {
+    return this.service.deleteHotline(id);
   }
 }

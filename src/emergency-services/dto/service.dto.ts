@@ -3,6 +3,7 @@ import {
   IsBoolean,
   IsEnum,
   IsIn,
+  IsInt,
   IsNotEmpty,
   IsNumber,
   IsOptional,
@@ -12,6 +13,16 @@ import {
   Min,
 } from 'class-validator';
 import { ServiceCategory } from '../../config/enum.js';
+
+export const HOTLINE_CATEGORIES = [
+  'all',
+  'police',
+  'fire',
+  'hospital',
+  'ambulance',
+  'disaster',
+  'sar',
+] as const;
 
 /** Query pencarian layanan terdekat (GET /emergency-services/nearby) */
 export class NearbyQueryDto {
@@ -124,4 +135,62 @@ export class UpdateServiceDto {
   status_verifikasi?: string;
   @IsOptional() @IsString() note?: string;
   @IsOptional() @IsBoolean() is_active?: boolean;
+}
+
+/** Body pembuatan nomor darurat nasional (POST /admin/national-hotlines) */
+export class CreateHotlineDto {
+  @IsString()
+  @IsNotEmpty({ message: 'Nomor darurat nasional wajib diisi' })
+  @MaxLength(20)
+  number: string;
+
+  @IsString()
+  @IsNotEmpty({ message: 'Nama layanan nasional wajib diisi' })
+  @MaxLength(150)
+  name: string;
+
+  @IsOptional()
+  @IsIn(HOTLINE_CATEGORIES, { message: 'Kategori hotline nasional tidak dikenal' })
+  category?: (typeof HOTLINE_CATEGORIES)[number];
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  description?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'Urutan tampil harus berupa bilangan bulat' })
+  @Min(0, { message: 'Urutan tampil minimal 0' })
+  sort_order?: number;
+}
+
+/** Body pembaruan nomor darurat nasional (PUT /admin/national-hotlines/:id). Semua field opsional. */
+export class UpdateHotlineDto {
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty({ message: 'Nomor darurat nasional tidak boleh kosong' })
+  @MaxLength(20)
+  number?: string;
+
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty({ message: 'Nama layanan nasional tidak boleh kosong' })
+  @MaxLength(150)
+  name?: string;
+
+  @IsOptional()
+  @IsIn(HOTLINE_CATEGORIES, { message: 'Kategori hotline nasional tidak dikenal' })
+  category?: (typeof HOTLINE_CATEGORIES)[number];
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  description?: string | null;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'Urutan tampil harus berupa bilangan bulat' })
+  @Min(0, { message: 'Urutan tampil minimal 0' })
+  sort_order?: number;
 }

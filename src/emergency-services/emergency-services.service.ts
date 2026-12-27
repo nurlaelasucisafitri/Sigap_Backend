@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -6,9 +6,11 @@ import { ApiResponse } from '../common/http/api-response.js';
 import { haversineKm, roundKm } from '../common/utils/geo.util.js';
 import { FALLBACK_NUMBER_BY_CATEGORY, ServiceCategory } from '../config/enum.js';
 import {
+  CreateHotlineDto,
   CreateServiceDto,
   NearbyQueryDto,
   NearestQueryDto,
+  UpdateHotlineDto,
   UpdateServiceDto,
 } from './dto/service.dto.js';
 import { EmergencyService } from './entities/emergency-service.entity.js';
@@ -203,10 +205,79 @@ export class EmergencyServicesService {
     return this.adminView(await this.services.save(s));
   }
 
-  /** Menonaktifkan layanan (tidak dihapus dari database agar riwayat sumber data tetap ada) */
-  async deactivate(id: string) {
+  /** Menonaktifkan layanan (default) atau soft delete jika `softDelete = true` */
+  async deactivate(id: string, softDelete = false) {
+    if (softDelete) {
+      const existing = await this.services.findOne({ where: { id } });
+      if (!existing) throw new NotFoundException('Layanan tidak ditemukan');
+      await this.services.update({ id }, { isActive: false });
+      await this.services.softDelete({ id });
+      return new ApiResponse(null, { message: 'Layanan berhasil dihapus.' });
+    }
     const result = await this.services.update({ id }, { isActive: false });
     if (!result.affected) throw new NotFoundException('Layanan tidak ditemukan');
     return new ApiResponse(null, { message: 'Layanan dinonaktifkan.' });
+  }
+
+  // ------------------------------------------------------ admin hotlines
+
+  private hotlineView(h: NationalHotline) {
+    return {
+      id: h.id,
+      number: h.number,
+      name: h.name,
+      category: h.category,
+      description: h.description,
+      sort_order: h.sortOrder,
+    };
+  }
+
+  async listHotlines() {
+    const rows = await this.hotlines.find({ order: { sortOrder: 'ASC', number: 'ASC' } });
+    return rows.map((h) => this.hotlineView(h));
+  }
+
+  async createHotline(dto: CreateHotlineDto) {
+    const number = dto.number.trim();
+    const existing = await this.hotlines.findOne({ where: { number } });
+    if (existing) {
+      throw new ConflictException(`Nomor darurat nasional "${number}" sudah terdaftar.`);
+    }
+    const entity = this.hotlines.create({
+      number,
+      name: dto.name.trim(),
+      category: dto.category ?? 'all',
+      description: dto.description?.trim() || null,
+      sortOrder: dto.sort_order ?? 0,
+    });
+    return this.hotlineView(await this.hotlines.save(entity));
+  }
+
+  async updateHotline(id: string, dto: UpdateHotlineDto) {
+    const h = await this.hotlines.findOne({ where: { id } });
+    if (!h) throw new NotFoundException('Nomor darurat nasional tidak ditemukan');
+    if (Object.keys(dto).length === 0) throw new BadRequestException('Tidak ada data yang diubah');
+
+    if (dto.number !== undefined) {
+      const number = dto.number.trim();
+      const owner = await this.hotlines.findOne({ where: { number } });
+      if (owner && owner.id !== id) {
+        throw new ConflictException(`Nomor darurat nasional "${number}" sudah terdaftar.`);
+      }
+      h.number = number;
+    }
+    if (dto.name !== undefined) h.name = dto.name.trim();
+    if (dto.category !== undefined) h.category = dto.category;
+    if (dto.description !== undefined) {
+      h.description = dto.description === null ? null : dto.description.trim() || null;
+    }
+    if (dto.sort_order !== undefined) h.sortOrder = dto.sort_order;
+    return this.hotlineView(await this.hotlines.save(h));
+  }
+
+  async deleteHotline(id: string) {
+    const result = await this.hotlines.delete({ id });
+    if (!result.affected) throw new NotFoundException('Nomor darurat nasional tidak ditemukan');
+    return new ApiResponse(null, { message: 'Nomor darurat nasional berhasil dihapus.' });
   }
 }

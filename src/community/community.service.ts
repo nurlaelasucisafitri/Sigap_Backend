@@ -85,12 +85,18 @@ export class CommunityService {
       author_id: c.authorId,
       author_name: c.author?.fullName ?? '',
       time_ago: timeAgo(c.createdAt),
+      created_at: c.createdAt,
       text: c.text,
     };
   }
 
-  async listComments(postId: string) {
-    await this.livePost(postId);
+  async listComments(postId: string, ability?: AppAbility) {
+    if (ability?.can('moderate', 'report')) {
+      const report = await this.reports.findOne({ where: { id: postId } });
+      if (!report) throw new NotFoundException('Berita tidak ditemukan.');
+    } else {
+      await this.livePost(postId);
+    }
     const rows = await this.comments.find({
       where: { reportId: postId },
       relations: { author: true },

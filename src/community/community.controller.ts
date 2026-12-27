@@ -57,8 +57,8 @@ export class CommunityController {
 
   @Get('posts/:id/comments')
   @RequirePermissions('report.view')
-  listComments(@Param('id', ParseUUIDPipe) id: string) {
-    return this.communityService.listComments(id);
+  async listComments(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.communityService.listComments(id, await this.casl.createForUser(user.id));
   }
 
   @Post('posts/:id/comments')

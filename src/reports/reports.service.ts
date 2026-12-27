@@ -255,6 +255,8 @@ export class ReportsService {
       category: row.category,
       description: row.description,
       address: row.address,
+      latitude: Number(row.latitude),
+      longitude: Number(row.longitude),
       image_url: `${this.baseUrl(req)}/uploads/${row.photo}`,
       status: row.status,
       created_at: row.created_at,
