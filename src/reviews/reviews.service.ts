@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -86,65 +85,5 @@ export class ReviewsService {
     const result = await this.reviews.softDelete({ id });
     if (!result.affected) throw new NotFoundException('Ulasan tidak ditemukan');
     return new ApiResponse(null, { message: 'Ulasan berhasil dihapus.' });
-=======
-import { Injectable } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { CreateReviewDto } from './dto/review.dto.js';
-import { AppReview } from './entities/app-review.entity.js';
-
-type Label = 'negatif' | 'netral' | 'positif';
-
-@Injectable()
-export class ReviewsService {
-  constructor(@InjectRepository(AppReview) private readonly repo: Repository<AppReview>) {}
-
-  /** Model Hugging Face; jika token kosong/gagal, sentimen diperkirakan dari rating */
-  private async analyze(text: string, rating: number) {
-    const token = process.env.HF_TOKEN;
-    const model = process.env.HF_MODEL_ID || 'Alief123/Review_Ulasan';
-    if (token) {
-      try {
-        const res = await fetch(`https://router.huggingface.co/hf-inference/models/${model}`, {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ inputs: text }),
-          signal: AbortSignal.timeout(15000),
-        });
-        if (res.ok) {
-          const json = (await res.json()) as unknown;
-          const items = (Array.isArray(json) && Array.isArray(json[0]) ? json[0] : json) as { label: string; score: number }[];
-          const scores: Record<Label, number> = { negatif: 0, netral: 0, positif: 0 };
-          for (const item of items) {
-            const l = item.label.toLowerCase();
-            const key: Label = l === 'label_0' || l.includes('neg') ? 'negatif' : l === 'label_2' || l.includes('pos') ? 'positif' : 'netral';
-            scores[key] = item.score;
-          }
-          const sentiment = (Object.keys(scores) as Label[]).reduce((a, b) => (scores[a] >= scores[b] ? a : b));
-          return { sentiment, confidence: scores[sentiment], scores, modelUsed: model };
-        }
-      } catch {
-        // lanjut ke perkiraan dari rating
-      }
-    }
-    const sentiment: Label = rating <= 2 ? 'negatif' : rating >= 4 ? 'positif' : 'netral';
-    return { sentiment, confidence: 0, scores: {}, modelUsed: 'perkiraan-dari-rating' };
-  }
-
-  async create(userId: string, dto: CreateReviewDto) {
-    const result = await this.analyze(dto.content, dto.rating);
-    const saved = await this.repo.save(this.repo.create({ userId, ...dto, ...result }));
-    return { id: saved.id, sentiment: saved.sentiment };
-  }
-
-  adminList() {
-    return this.repo.query(
-      `SELECT r.id, r.user_id, u.full_name AS user_name, u.email AS user_email, r.feature, r.rating,
-              r.content, r.sentiment, r.confidence, r.scores, (r.sentiment = 'negatif') AS needs_attention,
-              r.model_used, r.created_at
-         FROM app_reviews r LEFT JOIN users u ON u.id = r.user_id
-        ORDER BY r.created_at DESC`,
-    );
->>>>>>> 093575f (p3k dll)
   }
 }
