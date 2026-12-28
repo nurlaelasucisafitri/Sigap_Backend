@@ -17,6 +17,12 @@ export class StatsController {
     private readonly casl: CaslAbilityFactory,
   ) {}
 
+  @Get('summary')
+  @RequirePermissions('stats.view')
+  summary() {
+    return this.statsService.summary();
+  }
+
   @Get('monthly')
   @RequirePermissions('stats.view')
   async monthly(@CurrentUser() user: AuthenticatedUser, @Query() query: MonthlyStatsQueryDto) {

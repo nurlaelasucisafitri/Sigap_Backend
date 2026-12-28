@@ -58,6 +58,10 @@ export class UpdateUserDto {
   is_active?: boolean;
 
   @IsOptional()
+  @IsBoolean()
+  is_verified?: boolean;
+
+  @IsOptional()
   @IsString()
   @MinLength(8, { message: 'Password minimal 8 karakter' })
   @MaxLength(100)

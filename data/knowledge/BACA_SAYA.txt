@@ -1,0 +1,11 @@
+Tambahkan materi P3K resmi (mis. PMI, Kemenkes) sebagai berkas .md di folder ini.
+Format:
+
+Sumber: nama buku/lembaga, tahun
+## Judul topik
+Isi panduan ...
+
+## Judul topik lain
+Isi panduan ...
+
+Restart backend setelah menambah berkas. Minta materi ditinjau tenaga kesehatan.

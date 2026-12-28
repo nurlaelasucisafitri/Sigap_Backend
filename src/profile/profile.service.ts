@@ -45,6 +45,9 @@ export class ProfileService {
       if (owner && owner.id !== userId) throw new ConflictException('Email sudah dipakai.');
       user.email = email;
     }
+    if (dto.address !== undefined) user.address = dto.address.trim() || null;
+    if (dto.birth_date !== undefined) user.birthDate = dto.birth_date.slice(0, 10);
+    if (dto.gender !== undefined) user.gender = dto.gender;
     await this.users.save(user);
     return this.me(userId);
   }

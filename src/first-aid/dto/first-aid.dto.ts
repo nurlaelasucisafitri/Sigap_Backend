@@ -1,16 +1,5 @@
 import { Type } from 'class-transformer';
-import {
-  ArrayMinSize,
-  IsArray,
-  IsBoolean,
-  IsInt,
-  IsNotEmpty,
-  IsOptional,
-  IsString,
-  MaxLength,
-  MinLength,
-  ValidateNested,
-} from 'class-validator';
+import { ArrayMinSize, IsArray, IsBoolean, IsInt, IsNotEmpty, IsOptional, IsString, MaxLength, MinLength, ValidateNested } from 'class-validator';
 
 /** Body pertanyaan ke asisten P3K (POST /first-aid/chat) */
 export class ChatDto {
@@ -18,6 +7,11 @@ export class ChatDto {
   @MinLength(3, { message: 'Tuliskan kondisi korban (minimal 3 huruf).' })
   @MaxLength(500)
   message: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(8000)
+  history?: string;
 }
 
 /** Satu langkah panduan */

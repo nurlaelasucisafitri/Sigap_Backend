@@ -1,4 +1,4 @@
-import { IsEmail, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsDateString, IsEmail, IsIn, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 
 /** Body pembaruan profil sendiri (PATCH /me) */
 export class UpdateProfileDto {
@@ -11,6 +11,19 @@ export class UpdateProfileDto {
   @IsOptional()
   @IsEmail({}, { message: 'Format email tidak valid' })
   email?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  address?: string;
+
+  @IsOptional()
+  @IsDateString()
+  birth_date?: string;
+
+  @IsOptional()
+  @IsIn(['Pria', 'Wanita'])
+  gender?: string;
 }
 
 /** Body kontak darurat (POST /me/emergency-contacts dan PUT /me/emergency-contacts/:id) */

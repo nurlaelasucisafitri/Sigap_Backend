@@ -49,4 +49,22 @@ export class StatsService {
     }
     return new ApiResponse(months, { extra: { year, scope: all ? 'all' : 'me' } });
   }
+
+  /** Ringkasan seluruh kejadian (hanya angka agregat) untuk semua pengguna login */
+  async summary() {
+    const months: { month: string; total: number }[] = await this.dataSource.query(
+      `SELECT to_char(m, 'YYYY-MM') AS month, COUNT(r.id)::int AS total
+         FROM generate_series(date_trunc('month', now() AT TIME ZONE 'Asia/Jakarta') - interval '5 months',
+                              date_trunc('month', now() AT TIME ZONE 'Asia/Jakarta'), interval '1 month') m
+         LEFT JOIN reports r ON date_trunc('month', r.created_at AT TIME ZONE 'Asia/Jakarta') = m
+              AND r.deleted_at IS NULL AND r.status <> 'rejected'
+        GROUP BY m ORDER BY m`,
+    );
+    const locations: { address: string; total: number }[] = await this.dataSource.query(
+      `SELECT address, COUNT(*)::int AS total FROM reports
+        WHERE deleted_at IS NULL AND status <> 'rejected' AND COALESCE(address, '') <> ''
+        GROUP BY address ORDER BY total DESC LIMIT 5`,
+    );
+    return { months, locations };
+  }
 }

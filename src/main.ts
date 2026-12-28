@@ -20,6 +20,12 @@ async function bootstrap() {
   // Mengizinkan akses dari aplikasi web (mis. Flutter web, panel admin React) ke API ini
   app.enableCors();
 
+  // Aplikasi Flutter memanggil /api/v1/..., dashboard memanggil tanpa awalan. Keduanya diterima.
+  app.use((req: { url: string }, _res: unknown, next: () => void) => {
+    req.url = req.url.replace(/^\/api\/v1(?=\/)/, '');
+    next();
+  });
+
   // Mendaftarkan ValidationPipe secara global agar setiap request DTO otomatis divalidasi
   app.useGlobalPipes(
     new ValidationPipe({

@@ -40,6 +40,22 @@ export class UsersService {
     return Promise.all(all.map((user) => this.view(user)));
   }
 
+  /** Daftar akun warga (role user) beserta kontak darurat, untuk halaman verifikasi */
+  findCitizens() {
+    return this.dataSource.query(
+      `SELECT u.id, u.full_name, u.phone AS phone_number, u.email, u.is_verified, u.is_active, u.created_at,
+              c.name AS contact_name, c.phone AS contact_phone, c.relation AS contact_relation
+         FROM users u
+         JOIN user_roles ur ON ur.user_id = u.id
+         JOIN roles r ON r.id = ur.role_id AND r.name = $1
+         LEFT JOIN LATERAL (SELECT name, phone, relation FROM emergency_contacts
+                             WHERE user_id = u.id ORDER BY created_at LIMIT 1) c ON true
+        WHERE u.deleted_at IS NULL
+        ORDER BY u.created_at DESC`,
+      [ROLE_USER],
+    );
+  }
+
   async findOne(id: string) {
     const user = await this.users.findOne({ where: { id } });
     if (!user) throw new NotFoundException('Pengguna tidak ditemukan');
@@ -100,6 +116,7 @@ export class UsersService {
       user.email = email;
     }
     if (dto.is_active !== undefined) user.isActive = dto.is_active;
+    if (dto.is_verified !== undefined) user.isVerified = dto.is_verified;
     if (dto.password !== undefined) user.password = await argon2.hash(dto.password);
     await this.users.save(user);
     return this.view(user);

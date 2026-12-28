@@ -1,8 +1,9 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ApiResponse } from '../common/http/api-response.js';
 import { CreateGuideDto, UpdateGuideDto } from './dto/first-aid.dto.js';
+import { RagService, type ChatTurn, type ImageInput } from './rag.service.js';
 import { FirstAidGuide } from './entities/first-aid-guide.entity.js';
 
 // Catatan yang selalu disertakan pada jawaban asisten P3K
@@ -24,9 +25,45 @@ const view = (g: FirstAidGuide) => ({
  */
 @Injectable()
 export class FirstAidService {
-  constructor(@InjectRepository(FirstAidGuide) private readonly guides: Repository<FirstAidGuide>) {}
+  constructor(
+    @InjectRepository(FirstAidGuide) private readonly guides: Repository<FirstAidGuide>,
+    private readonly rag: RagService,
+  ) {}
 
-  async chat(message: string) {
+  async chat(message: string, historyJson?: string, image?: ImageInput) {
+    const answer = await this.rag.answer(message, this.parseHistory(historyJson), await this.guides.find(), image);
+    if (answer) {
+      const guidance = {
+        ...answer,
+        priority: answer.emergency ? 1 : 2,
+        mode: 'rag',
+        steps: answer.steps.map((s, i) => ({ step: i + 1, ...s })),
+      };
+      const note = answer.grounded
+        ? `Sumber: ${answer.sources.join('; ')}. Bukan pengganti tenaga medis.`
+        : 'Belum ada di panduan SIGAP. Hubungi 119/112 atau tenaga kesehatan.';
+      return new ApiResponse(guidance, { extra: { guidance, note } });
+    }
+    if (image) {
+      throw new ServiceUnavailableException('Analisis foto sedang tidak tersedia. Hubungi 119/112 bila darurat.');
+    }
+    return this.keywordChat(message);
+  }
+
+  private parseHistory(json?: string): ChatTurn[] {
+    try {
+      const list = JSON.parse(json || '[]') as ChatTurn[];
+      return list
+        .filter((t) => (t.role === 'user' || t.role === 'model') && typeof t.text === 'string')
+        .slice(-6)
+        .map((t) => ({ role: t.role, text: t.text.slice(0, 1000) }));
+    } catch {
+      return [];
+    }
+  }
+
+  /** Cadangan tanpa AI (kata kunci) bila GEMINI_API_KEY kosong atau layanan AI gagal */
+  private async keywordChat(message: string) {
     const text = message.toLowerCase().trim();
     const candidates = await this.guides.find({
       where: { isDefault: false },
@@ -37,6 +74,7 @@ export class FirstAidService {
 
     const guidance = {
       priority: matched ? 1 : 2,
+      mode: 'offline',
       topic: guide?.topic ?? 'Panduan Tanggap Umum',
       steps: (guide?.steps ?? [
         { title: 'Hubungi Bantuan', description: 'Hubungi 112/119 dan sebutkan lokasi dengan jelas.' },

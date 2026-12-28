@@ -9,8 +9,12 @@ import {
   ParseUUIDPipe,
   Post,
   Put,
+  UploadedFile,
+  UseInterceptors,
+  BadRequestException,
   UseGuards,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { RequirePermissions } from '../common/decorators/permissions.decorator.js';
 import { PermissionsGuard } from '../common/guards/permissions.guard.js';
@@ -26,8 +30,16 @@ export class FirstAidController {
   @Post('chat')
   @HttpCode(HttpStatus.OK)
   @RequirePermissions('first_aid.use')
-  chat(@Body() dto: ChatDto) {
-    return this.firstAidService.chat(dto.message);
+  @UseInterceptors(FileInterceptor('image', { limits: { fileSize: 4 * 1024 * 1024 } }))
+  chat(@Body() dto: ChatDto, @UploadedFile() file?: Express.Multer.File) {
+    let image: { mimeType: string; data: Buffer } | undefined;
+    if (file) {
+      const jpeg = file.buffer[0] === 0xff && file.buffer[1] === 0xd8;
+      const png = file.buffer[0] === 0x89 && file.buffer[1] === 0x50;
+      if (!jpeg && !png) throw new BadRequestException('Foto harus JPEG atau PNG.');
+      image = { mimeType: jpeg ? 'image/jpeg' : 'image/png', data: file.buffer };
+    }
+    return this.firstAidService.chat(dto.message, dto.history, image);
   }
 
   @Get('guides')
