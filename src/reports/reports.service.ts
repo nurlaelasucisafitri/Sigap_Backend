@@ -13,6 +13,7 @@ import { ReportStatus } from '../config/enum.js';
 import { CreateReportDto, UpdateReportDto } from './dto/report.dto.js';
 import { Report } from './entities/report.entity.js';
 import { sniffImageExtension } from './upload.util.js';
+import { anonymizeImage } from './anonymize.util.js';
 
 /** Satu baris hasil query laporan beserta statistik suara/komentar */
 export interface PostRow {
@@ -176,6 +177,16 @@ export class ReportsService {
       await rename(join(dirname(file.path), filename), join(dirname(file.path), renamed));
       filename = renamed;
     }
+        // Blur wajah & plat nomor. Jika gagal, foto asli dibuang dan laporan ditolak.
+    const uploadDir = dirname(file.path);
+    try {
+      filename = await anonymizeImage(join(uploadDir, filename));
+    } catch (err) {
+      await unlink(join(uploadDir, filename)).catch(() => undefined);
+      throw err;
+    }
+
+
 
     const saved = await this.reports.save(
       this.reports.create({

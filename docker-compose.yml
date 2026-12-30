@@ -12,7 +12,7 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD:-supersecretpassword}
       POSTGRES_DB: ${DB_DATABASE:-sigap_db}
     ports:
-      - '${DB_PORT:-5433}:5432'
+      - '${DB_PORT:-5434}:5432'
     volumes:
       - sigap_postgres_data:/var/lib/postgresql/data
 
